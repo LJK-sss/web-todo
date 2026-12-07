@@ -237,3 +237,57 @@ body {
   border-color: var(--line);
   cursor: not-allowed;
 }
+
+/* ---- 路由导航与静态页 ---- */
+.site-nav {
+  display: flex;
+  gap: 8px;
+  max-width: 520px;
+  margin: 0 auto 12px;
+}
+
+.nav-link {
+  padding: 6px 14px;
+  font-size: 13px;
+  color: var(--muted);
+  text-decoration: none;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+
+.nav-link:hover {
+  color: var(--primary);
+  border-color: var(--primary-line);
+}
+
+.nav-link.active {
+  color: var(--primary);
+  background: var(--primary-weak);
+  border-color: var(--primary-line);
+  font-weight: 600;
+}
+
+.page-text {
+  margin-bottom: 10px;
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+.page-text code {
+  padding: 1px 6px;
+  font-family: Consolas, monospace;
+  font-size: 13px;
+  background: var(--item-bg);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+.page-actions {
+  margin-top: 18px;
+}
+
+.page-actions .todo-add {
+  display: inline-block;
+  text-decoration: none;
+}

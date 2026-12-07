@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import TodoForm from './TodoForm';
-import TodoList from './TodoList';
-import ThemeToggle from './ThemeToggle';
+import TodoForm from '../components/TodoForm';
+import TodoList from '../components/TodoList';
+import ThemeToggle from '../components/ThemeToggle';
 import { useTheme } from '../theme';
 import {
   addTodo,
@@ -24,22 +24,22 @@ const FILTERS: ReadonlyArray<{ value: Filter; label: string }> = [
   { value: 'done', label: '已完成' },
 ];
 
-export default function TodoApp() {
-  // 状态只有这一份，DOM 完全由它渲染出来
+/**
+ * 待办页：W12 的 TodoApp 原样接过来，状态逻辑一行没动，
+ * 只是从"整站就这一个组件"变成"路由里的一页"。
+ */
+export default function TodoPage() {
   const [todos, setTodos] = useState<Todo[]>(() =>
     loadTodos(localStorage.getItem(STORAGE_KEY)),
   );
   const [filter, setFilter] = useState<Filter>('all');
 
-  // 第二个消费 Context 的组件：标题栏要显示当前主题
   const { theme } = useTheme();
 
-  // 数据变了就往 localStorage 写一份（只有一个写入 Effect）
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, serializeTodos(todos));
   }, [todos]);
 
-  // 只在开发环境挂一个只读调试口子，方便在控制台核对 State 和页面是否一致
   useEffect(() => {
     if (import.meta.env.DEV) {
       (window as Window & { __todos?: Todo[] }).__todos = todos;
