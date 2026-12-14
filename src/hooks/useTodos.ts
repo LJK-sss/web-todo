@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import {
   addTodo as addTodoPure,
   removeTodo as removeTodoPure,
@@ -24,11 +24,18 @@ export interface UseTodosResult {
 export function useTodos(initial: Todo[] | (() => Todo[]) = []): UseTodosResult {
   const [todos, setTodos] = useState<Todo[]>(initial);
 
-  return {
-    todos,
-    setTodos,
-    addTodo: (text) => setTodos((prev) => addTodoPure(prev, text)),
-    toggleTodo: (id) => setTodos((prev) => toggleTodoPure(prev, id)),
-    removeTodo: (id) => setTodos((prev) => removeTodoPure(prev, id)),
-  };
+  // useCallback 必须放在 Hook 里面：页面拿不到 setTodos，函数引用要靠这里稳住
+  const add = useCallback((text: string) => {
+    setTodos((prev) => addTodoPure(prev, text));
+  }, []);
+
+  const toggle = useCallback((id: number) => {
+    setTodos((prev) => toggleTodoPure(prev, id));
+  }, []);
+
+  const remove = useCallback((id: number) => {
+    setTodos((prev) => removeTodoPure(prev, id));
+  }, []);
+
+  return { todos, setTodos, addTodo: add, toggleTodo: toggle, removeTodo: remove };
 }

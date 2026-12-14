@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import TodoForm from '../components/TodoForm';
 import TodoList from '../components/TodoList';
 import ThemeToggle from '../components/ThemeToggle';
@@ -48,6 +48,12 @@ export default function TodoPage() {
   const visible: Todo[] = useMemo(() => filterTodos(todos, filter), [todos, filter]);
   const done: number = countCompleted(todos);
 
+  // 编辑这条路径 Hook 没封装，但传给 TodoItem 的回调同样要稳定，否则 memo 会失效
+  const handleEdit = useCallback(
+    (id: number, text: string) => setTodos((prev) => editTodo(prev, id, text)),
+    [setTodos],
+  );
+
   return (
     <div className="todo-app">
       <div className="todo-head">
@@ -61,7 +67,7 @@ export default function TodoPage() {
         todos={visible}
         onToggle={toggleTodo}
         onRemove={removeTodo}
-        onEdit={(id, text) => setTodos((prev) => editTodo(prev, id, text))}
+        onEdit={handleEdit}
       />
 
       <p className="todo-count">共 {todos.length} 条，已完成 {done} 条 · 当前主题：{theme === 'dark' ? '深色' : '浅色'}</p>

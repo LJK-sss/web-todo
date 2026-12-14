@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import type { Todo } from '../todo';
 
 export interface TodoItemProps {
@@ -8,7 +8,7 @@ export interface TodoItemProps {
   onEdit: (id: number, text: string) => void;
 }
 
-export default function TodoItem({ todo, onToggle, onRemove, onEdit }: TodoItemProps) {
+function TodoItem({ todo, onToggle, onRemove, onEdit }: TodoItemProps) {
   // 观察重渲染用的日志，只在开发环境打
   if (import.meta.env.DEV) {
     console.log('[render] TodoItem', todo.id, todo.text);
@@ -57,3 +57,7 @@ export default function TodoItem({ todo, onToggle, onRemove, onEdit }: TodoItemP
     </li>
   );
 }
+
+// 只有 props 真的变了才重渲染；三个回调都靠 useCallback 稳住引用，不然 memo 白搭
+export default memo(TodoItem);
+
