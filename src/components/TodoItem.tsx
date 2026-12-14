@@ -9,6 +9,11 @@ export interface TodoItemProps {
 }
 
 export default function TodoItem({ todo, onToggle, onRemove, onEdit }: TodoItemProps) {
+  // 观察重渲染用的日志，只在开发环境打
+  if (import.meta.env.DEV) {
+    console.log('[render] TodoItem', todo.id, todo.text);
+  }
+
   // 这两个是"这一条正在编辑"的局部状态，没必要放到 TodoApp
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(todo.text);

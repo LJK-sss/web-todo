@@ -3,16 +3,14 @@ import TodoForm from '../components/TodoForm';
 import TodoList from '../components/TodoList';
 import ThemeToggle from '../components/ThemeToggle';
 import { useTheme } from '../theme';
+import { useTodos } from '../hooks/useTodos';
 import {
-  addTodo,
   clearCompleted,
   countCompleted,
   editTodo,
   filterTodos,
   loadTodos,
-  removeTodo,
   serializeTodos,
-  toggleTodo,
   STORAGE_KEY,
   type Filter,
   type Todo,
@@ -29,7 +27,8 @@ const FILTERS: ReadonlyArray<{ value: Filter; label: string }> = [
  * 只是从"整站就这一个组件"变成"路由里的一页"。
  */
 export default function TodoPage() {
-  const [todos, setTodos] = useState<Todo[]>(() =>
+  // 增删改走自定义 Hook；初值从 localStorage 读，交给 Hook 惰性初始化
+  const { todos, setTodos, addTodo, toggleTodo, removeTodo } = useTodos(() =>
     loadTodos(localStorage.getItem(STORAGE_KEY)),
   );
   const [filter, setFilter] = useState<Filter>('all');
@@ -56,12 +55,12 @@ export default function TodoPage() {
         <ThemeToggle />
       </div>
 
-      <TodoForm onAdd={(text) => setTodos((prev) => addTodo(prev, text))} />
+      <TodoForm onAdd={addTodo} />
 
       <TodoList
         todos={visible}
-        onToggle={(id) => setTodos((prev) => toggleTodo(prev, id))}
-        onRemove={(id) => setTodos((prev) => removeTodo(prev, id))}
+        onToggle={toggleTodo}
+        onRemove={removeTodo}
         onEdit={(id, text) => setTodos((prev) => editTodo(prev, id, text))}
       />
 
