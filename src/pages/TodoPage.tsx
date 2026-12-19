@@ -1,20 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import TodoForm from '../components/TodoForm';
 import TodoList from '../components/TodoList';
 import ThemeToggle from '../components/ThemeToggle';
 import { useTheme } from '../theme';
 import { useTodos } from '../hooks/useTodos';
-import {
-  clearCompleted,
-  countCompleted,
-  editTodo,
-  filterTodos,
-  loadTodos,
-  serializeTodos,
-  STORAGE_KEY,
-  type Filter,
-  type Todo,
-} from '../todo';
+import { useStats } from '../hooks/useStats';
+import { countCompleted, filterTodos, type Filter, type Todo } from '../todo';
 
 const FILTERS: ReadonlyArray<{ value: Filter; label: string }> = [
   { value: 'all', label: '全部' },
@@ -23,36 +14,28 @@ const FILTERS: ReadonlyArray<{ value: Filter; label: string }> = [
 ];
 
 /**
- * 待办页：W12 的 TodoApp 原样接过来，状态逻辑一行没动，
- * 只是从"整站就这一个组件"变成"路由里的一页"。
+ * 待办页：数据来自 /api/todos。
+ * 列表和统计是两个独立 Hook，统计挂了不会影响列表。
  */
 export default function TodoPage() {
-  // 增删改走自定义 Hook；初值从 localStorage 读，交给 Hook 惰性初始化
-  const { todos, setTodos, addTodo, toggleTodo, removeTodo } = useTodos(() =>
-    loadTodos(localStorage.getItem(STORAGE_KEY)),
-  );
+  const {
+    todos, state, error, reload, submitting, actionError,
+    addTodo, toggleTodo, removeTodo, editTodo, clearCompleted,
+  } = useTodos();
   const [filter, setFilter] = useState<Filter>('all');
+  const [version, setVersion] = useState(0); // 每次写操作后让统计重新请求
+
+  const { stats, error: statsError, loading: statsLoading, reload: reloadStats } = useStats(version);
 
   const { theme } = useTheme();
-
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, serializeTodos(todos));
-  }, [todos]);
-
-  useEffect(() => {
-    if (import.meta.env.DEV) {
-      (window as Window & { __todos?: Todo[] }).__todos = todos;
-    }
-  }, [todos]);
 
   const visible: Todo[] = useMemo(() => filterTodos(todos, filter), [todos, filter]);
   const done: number = countCompleted(todos);
 
-  // 编辑这条路径 Hook 没封装，但传给 TodoItem 的回调同样要稳定，否则 memo 会失效
-  const handleEdit = useCallback(
-    (id: number, text: string) => setTodos((prev) => editTodo(prev, id, text)),
-    [setTodos],
-  );
+  async function run(action: () => Promise<void>) {
+    await action();
+    setVersion((v) => v + 1);
+  }
 
   return (
     <div className="todo-app">
@@ -61,38 +44,72 @@ export default function TodoPage() {
         <ThemeToggle />
       </div>
 
-      <TodoForm onAdd={addTodo} />
+      <TodoForm onAdd={(text) => run(() => addTodo(text))} busy={submitting} />
 
-      <TodoList
-        todos={visible}
-        onToggle={toggleTodo}
-        onRemove={removeTodo}
-        onEdit={handleEdit}
-      />
+      {actionError !== null && (
+        <p className="todo-error" role="alert">操作失败：{actionError}</p>
+      )}
 
-      <p className="todo-count">共 {todos.length} 条，已完成 {done} 条 · 当前主题：{theme === 'dark' ? '深色' : '浅色'}</p>
+      {state === 'loading' && <p className="todo-hint">正在加载任务…</p>}
 
-      <div className="todo-bar">
-        {FILTERS.map((f) => (
-          <button
-            key={f.value}
-            className={f.value === filter ? 'todo-filter active' : 'todo-filter'}
-            type="button"
-            data-filter={f.value}
-            onClick={() => setFilter(f.value)}
-          >
-            {f.label}
-          </button>
-        ))}
-        <button
-          className="todo-clear"
-          type="button"
-          disabled={done === 0}
-          onClick={() => setTodos((prev) => clearCompleted(prev))}
-        >
-          清除已完成
-        </button>
-      </div>
+      {state === 'error' && (
+        <div className="todo-error" role="alert">
+          <span>加载失败：{error}</span>
+          <button className="todo-retry" type="button" onClick={reload}>重试</button>
+        </div>
+      )}
+
+      {state === 'success' && (
+        <>
+          <TodoList
+            todos={visible}
+            onToggle={(id) => run(() => toggleTodo(id))}
+            onRemove={(id) => run(() => removeTodo(id))}
+            onEdit={(id, text) => run(() => editTodo(id, text))}
+          />
+
+          <p className="todo-count">
+            共 {todos.length} 条，已完成 {done} 条 · 当前主题：{theme === 'dark' ? '深色' : '浅色'}
+          </p>
+
+          <p className="todo-stats" data-testid="stats">
+            {statsError !== null
+              ? (
+                <span className="todo-error-inline">
+                  统计加载失败：{statsError}
+                  <button className="todo-retry" type="button" onClick={reloadStats}>重试</button>
+                </span>
+              )
+              : statsLoading
+                ? '统计加载中…'
+                : stats !== null
+                  ? `服务端统计：总计 ${stats.total} 条 / 未完成 ${stats.active} 条 / 已完成 ${stats.done} 条`
+                  : ''}
+          </p>
+
+          <div className="todo-bar">
+            {FILTERS.map((f) => (
+              <button
+                key={f.value}
+                className={f.value === filter ? 'todo-filter active' : 'todo-filter'}
+                type="button"
+                data-filter={f.value}
+                onClick={() => setFilter(f.value)}
+              >
+                {f.label}
+              </button>
+            ))}
+            <button
+              className="todo-clear"
+              type="button"
+              disabled={done === 0 || submitting}
+              onClick={() => run(() => clearCompleted())}
+            >
+              清除已完成
+            </button>
+          </div>
+        </>
+      )}
     </div>
   );
 }
